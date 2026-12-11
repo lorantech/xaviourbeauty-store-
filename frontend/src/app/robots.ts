@@ -7,12 +7,12 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/shop", "/products/", "/categories/", "/ceo-corner", "/testimonials"],
+        allow: "/",
         disallow: ["/admin", "/admin/", "/account", "/account/", "/cart", "/cart/", "/checkout", "/checkout/", "/auth", "/auth/", "/api", "/api/"],
       },
       {
         userAgent: "Googlebot",
-        allow: ["/", "/shop", "/products/", "/categories/", "/ceo-corner", "/testimonials"],
+        allow: "/",
         disallow: ["/admin", "/admin/", "/account", "/account/", "/cart", "/cart/", "/checkout", "/checkout/", "/auth", "/auth/", "/api", "/api/"],
       },
     ],

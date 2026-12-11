@@ -20,7 +20,7 @@ async function getCategories(): Promise<CategoryForSitemap[]> {
 
 async function getProducts(): Promise<ProductForSitemap[]> {
   try {
-    const res = await fetch(`${API_BASE}/products?limit=100`, { next: { revalidate: 3600 } });
+    const res = await fetch(`${API_BASE}/products?limit=100&status=published`, { next: { revalidate: 3600 } });
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data?.items) ? data.items : [];
