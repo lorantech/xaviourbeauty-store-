@@ -58,7 +58,7 @@ export default function HomeClient() {
             transition={{ duration: 1.2 }}
             className="absolute inset-0"
           >
-            <img src={heroImages[currentSlide]} alt="Beauty Equipment" className="w-full h-full object-cover" />
+            <img src={heroImages[currentSlide]} alt="Professional beauty and salon equipment showcase at Xaviour Beauty Store" className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40" />
           </motion.div>
         </AnimatePresence>
@@ -98,7 +98,7 @@ export default function HomeClient() {
               transition={{ delay: idx * 0.05 }}
             >
               <Link
-                href={`/shop?category=${c.slug}`}
+                href={`/categories/${c.slug}`}
                 className="group relative block overflow-hidden rounded-xl bg-gradient-to-br from-brand/10 to-brand/5 border border-brand/20 p-6 text-center hover:shadow-lg hover:border-brand/40 transition-all duration-300"
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-brand/0 to-brand/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />

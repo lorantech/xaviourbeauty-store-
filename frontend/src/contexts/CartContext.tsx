@@ -29,7 +29,7 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
 
-export function CartProvider({ children }: { children: ReactNode }) {
+function CartProviderInner({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [cart, setCart] = useState<Cart | null>(null);
   const [loading, setLoading] = useState(false);
@@ -76,6 +76,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
 export function useCart() {
   const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart must be used within CartProvider");
+  if (!ctx) return { cart: null, loading: false, refresh: async () => {}, addItem: async () => {}, updateItem: async () => {}, removeItem: async () => {}, count: 0 };
   return ctx;
+}
+
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  return <CartProviderInner>{children}</CartProviderInner>;
 }

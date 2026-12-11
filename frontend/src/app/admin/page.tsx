@@ -1,20 +1,12 @@
-"use client";
+import type { Metadata } from "next";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
-export default function AdminDashboard() {
-  const router = useRouter();
-  const { user, loading } = useAuth();
 
-  useEffect(() => {
-    if (!loading && user?.role === "admin") {
-      router.push("/admin/dashboard");
-    } else if (!loading && user?.role !== "admin") {
-      router.push("/admin/login");
-    }
-  }, [user, loading, router]);
+import ClientPage from "./ClientPage";
 
-  return null;
+export default function Page() {
+  return <ClientPage />;
 }

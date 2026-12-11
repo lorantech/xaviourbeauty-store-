@@ -1,12 +1,12 @@
-"use client";
+import type { Metadata } from "next";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
-export default function NewProductRedirect() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace("/admin/products?action=new");
-  }, [router]);
-  return null;
+
+import ClientPage from "./ClientPage";
+
+export default function Page() {
+  return <ClientPage />;
 }
