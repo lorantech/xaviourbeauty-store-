@@ -37,6 +37,24 @@ function normalizeDelivery(body: any) {
   };
 }
 
+function normalizeSelectedOptions(input: any, product: any) {
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  if (variants.length === 0) return { selectedOptions: [] as { name: string; value: string }[], variantLabel: "" };
+  const raw = Array.isArray(input) ? input : [];
+  const selected: { name: string; value: string }[] = [];
+  for (const variant of variants) {
+    const name = String(variant?.name || "").trim();
+    const options = Array.isArray(variant?.options) ? variant.options.map((o: any) => String(o).trim()).filter(Boolean) : [];
+    if (!name || options.length === 0) continue;
+    const match = raw.find((s: any) => String(s?.name || "").trim().toLowerCase() === name.toLowerCase());
+    const value = String(match?.value || "").trim();
+    if (!value) throw new AppError(`Please select ${name} for ${product.name}`, 400);
+    if (!options.includes(value)) throw new AppError(`Invalid option for ${product.name}`, 400);
+    selected.push({ name, value });
+  }
+  return { selectedOptions: selected, variantLabel: selected.map((s) => `${s.name}: ${s.value}`).join(", ") };
+}
+
 async function computeOrderItems(cart: any) {
   let subtotal = 0;
   const orderItems: any[] = [];
@@ -44,6 +62,7 @@ async function computeOrderItems(cart: any) {
     const product = await Product.findById(item.product._id || item.product);
     if (!product || product.status !== "published" || (product as any).isDeleted) throw new AppError("Product unavailable", 400);
     if (product.stockQuantity < item.quantity) throw new AppError(`Insufficient stock for ${product.name}`, 400);
+    const { selectedOptions, variantLabel } = normalizeSelectedOptions(item.selectedOptions, product);
     const unitPrice = Number(product.price);
     const qty = Math.max(1, Number(item.quantity || 1));
     orderItems.push({
@@ -53,6 +72,8 @@ async function computeOrderItems(cart: any) {
       quantity: qty,
       unitPrice,
       totalPrice: unitPrice * qty,
+      selectedOptions,
+      variantLabel,
     });
     subtotal += unitPrice * qty;
   }
@@ -96,18 +117,51 @@ async function createOrderNotification(order: any) {
   });
 }
 
+async function computeDirectOrderItems(inputItems: any[]) {
+  let subtotal = 0;
+  const orderItems: any[] = [];
+  for (const raw of inputItems) {
+    const productId = String(raw?.productId || raw?.product || "").trim();
+    const qty = Math.max(1, Number(raw?.quantity || 1));
+    if (!productId) throw new AppError("Product is required", 400);
+    const product = await Product.findById(productId);
+    if (!product || product.status !== "published" || (product as any).isDeleted) throw new AppError("Product unavailable", 400);
+    if (product.stockQuantity < qty) throw new AppError(`Insufficient stock for ${product.name}`, 400);
+    const { selectedOptions, variantLabel } = normalizeSelectedOptions(raw?.selectedOptions, product);
+    const unitPrice = Number(product.price);
+    orderItems.push({
+      product: product._id,
+      name: product.name,
+      image: product.images?.[0],
+      quantity: qty,
+      unitPrice,
+      totalPrice: unitPrice * qty,
+      selectedOptions,
+      variantLabel,
+    });
+    subtotal += unitPrice * qty;
+  }
+  return { orderItems, subtotal };
+}
+
 export const createOrder = async (req: any, res: Response) => {
   const normalizedDelivery = normalizeDelivery(req.body);
   if (!normalizedDelivery.name || !normalizedDelivery.email || !normalizedDelivery.phone || !normalizedDelivery.street || !normalizedDelivery.city || !normalizedDelivery.state) {
     throw new AppError("Incomplete delivery details", 400);
   }
-  const cart = await resolveCart(req);
-  if (!cart || cart.items.length === 0) throw new AppError("Cart is empty", 400);
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedDelivery.email);
+  if (!emailOk) throw new AppError("Please provide a valid email address", 400);
 
-  const { orderItems, subtotal } = await computeOrderItems(cart);
-  const { discount, couponId } = await computeDiscount(cart, subtotal);
+  const directItems = Array.isArray(req.body.items) ? req.body.items : null;
+  const cart = directItems ? null : await resolveCart(req);
+  if (!directItems && (!cart || cart.items.length === 0)) throw new AppError("Cart is empty", 400);
+
+  const { orderItems, subtotal } = directItems ? await computeDirectOrderItems(directItems) : await computeOrderItems(cart);
+  const { discount, couponId } = (!directItems && cart) ? await computeDiscount(cart, subtotal) : { discount: 0, couponId: undefined as any };
   const settings = await StoreSettings.findOne();
-  const shipping = Number(settings?.shippingFee || 0);
+  const configuredShipping = Number(settings?.shippingFee || 0);
+  const freeThreshold = settings?.freeShippingThreshold;
+  const shipping = freeThreshold !== undefined && freeThreshold !== null && subtotal >= Number(freeThreshold) ? 0 : configuredShipping;
   const total = Math.max(0, subtotal - discount + shipping);
   const orderNumber = "XBS-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
   const isGuest = !req.user?._id;
@@ -131,7 +185,7 @@ export const createOrder = async (req: any, res: Response) => {
     coupon: couponId,
   });
 
-  await Cart.deleteOne({ _id: cart._id });
+  if (!directItems && cart) await Cart.deleteOne({ _id: cart._id });
   await createOrderNotification(order);
 
   res.status(201).json({ order, orderAccessToken });
@@ -211,5 +265,10 @@ export const publicBankDetails = async (_req: Request, res: Response) => {
   let whatsappNumber = digits;
   if (whatsappNumber.startsWith("0")) whatsappNumber = `234${whatsappNumber.slice(1)}`;
   if (whatsappNumber.length === 10) whatsappNumber = `234${whatsappNumber}`;
-  res.json({ bank, whatsappNumber });
+  res.json({
+    bank,
+    whatsappNumber,
+    shippingFee: Number((settings as any)?.shippingFee || 0),
+    freeShippingThreshold: (settings as any)?.freeShippingThreshold ?? null,
+  });
 };

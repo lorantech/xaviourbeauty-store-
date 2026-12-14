@@ -9,6 +9,8 @@ export interface CartItem {
   product: any;
   quantity: number;
   priceSnapshot: number;
+  selectedOptions?: { name: string; value: string }[];
+  variantLabel?: string;
 }
 
 export interface Cart {
@@ -21,7 +23,7 @@ interface CartContextValue {
   cart: Cart | null;
   loading: boolean;
   refresh: () => Promise<void>;
-  addItem: (productId: string, quantity?: number) => Promise<void>;
+  addItem: (productId: string, quantity?: number, selectedOptions?: { name: string; value: string }[]) => Promise<void>;
   updateItem: (itemId: string, quantity: number) => Promise<void>;
   removeItem: (itemId: string) => Promise<void>;
   count: number;
@@ -50,8 +52,8 @@ function CartProviderInner({ children }: { children: ReactNode }) {
     refresh();
   }, [user]);
 
-  const addItem = async (productId: string, quantity = 1) => {
-    const { data } = await api.post("/cart/items", { productId, quantity });
+  const addItem = async (productId: string, quantity = 1, selectedOptions: { name: string; value: string }[] = []) => {
+    const { data } = await api.post("/cart/items", { productId, quantity, selectedOptions });
     setCart(data.cart);
   };
 
@@ -79,7 +81,6 @@ export function useCart() {
   if (!ctx) return { cart: null, loading: false, refresh: async () => {}, addItem: async () => {}, updateItem: async () => {}, removeItem: async () => {}, count: 0 };
   return ctx;
 }
-
 
 export function CartProvider({ children }: { children: ReactNode }) {
   return <CartProviderInner>{children}</CartProviderInner>;

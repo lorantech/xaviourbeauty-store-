@@ -283,3 +283,36 @@ export const rejectBankTransfer = async (req: any, res: Response) => {
   await notifyAdmin("payment_rejected", "Payment rejected", `Payment rejected for ${order.orderNumber}: ${reason}`, { orderId: order._id.toString(), orderNumber: order.orderNumber, reason });
   res.json({ message: "Payment rejected", order });
 };
+
+export const paystackWebhook = async (req: Request, res: Response) => {
+  const signature = String(req.headers["x-paystack-signature"] || "");
+  const raw = (req as any).rawBody as Buffer | undefined;
+  if (!raw || !signature) return res.status(400).json({ message: "Invalid webhook" });
+  const hash = crypto.createHmac("sha512", env.paystackSecret).update(raw).digest("hex");
+  if (hash !== signature) return res.status(401).json({ message: "Invalid signature" });
+
+  const event = req.body;
+  if (event?.event === "charge.success") {
+    const reference = String(event?.data?.reference || "");
+    const payment = await Payment.findOne({ reference });
+    if (payment && payment.status !== "success") {
+      const order = await Order.findById(payment.order);
+      if (order && Math.round(order.total * 100) === Number(event?.data?.amount)) {
+        payment.status = "success";
+        payment.channel = event?.data?.channel;
+        payment.paystackData = event?.data;
+        payment.verifiedAt = new Date();
+        await payment.save();
+        if (order.paymentStatus !== "paid") {
+          order.paymentStatus = "paid";
+          order.fulfilmentStatus = "paid";
+          order.paymentVerifiedAt = new Date();
+          await order.save();
+          await decrementStock(order);
+          await notifyAdmin("payment_received", "Payment received (webhook)", `Paystack webhook confirmed ${order.orderNumber}.`, { orderId: order._id.toString(), orderNumber: order.orderNumber });
+        }
+      }
+    }
+  }
+  res.json({ received: true });
+};

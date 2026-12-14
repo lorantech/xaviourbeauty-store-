@@ -99,17 +99,19 @@ export default function ClientPage() {
                 <div className="flex justify-between mb-2">
                   <div>
                     <p className="font-semibold">{o.orderNumber}</p>
-                    <p className="text-sm text-zinc-500">{o.customer?.name} ({o.customer?.email})</p>
+                    <p className="text-sm text-zinc-500">{o.delivery?.name || o.customer?.name} ({o.delivery?.email || o.customer?.email})</p>
+                    <p className="text-sm text-zinc-500">{o.delivery?.phone}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-brand">₦{Number(o.total).toLocaleString()}</p>
+                    <p className="font-bold text-brand">?{Number(o.total).toLocaleString()}</p>
                     <p className="text-xs text-zinc-500">{new Date(o.createdAt).toLocaleString()}</p>
                   </div>
                 </div>
-                <div className="text-sm mb-2">
+                <div className="text-sm mb-2 space-y-1">
                   <p><strong>Reference:</strong> {o.paymentReference}</p>
                   <p><strong>Paid By:</strong> {o.bankTransferDetails?.paidBy || "-"}</p>
                   <p><strong>Bank:</strong> {o.bankTransferDetails?.bankName || "-"}</p>
+                  <p><strong>Items:</strong> {(o.items || []).map((it: any) => `${it.name}${it.variantLabel ? ` (${it.variantLabel})` : ""} x${it.quantity}`).join(", ")}</p>
                 </div>
                 {o.bankTransferProof && (
                   <div className="mb-3">

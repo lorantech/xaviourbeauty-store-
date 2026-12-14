@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { initializePayment, verifyPayment, submitBankTransferProof, getPendingBankTransfers, approveBankTransfer, rejectBankTransfer } from "../controllers/paymentController";
+import { initializePayment, verifyPayment, submitBankTransferProof, getPendingBankTransfers, approveBankTransfer, rejectBankTransfer, paystackWebhook } from "../controllers/paymentController";
 import { authenticate, authenticateOptional } from "../middleware/auth";
 
 const router = Router();
@@ -9,4 +9,5 @@ router.post("/bank-transfer/submit", authenticateOptional, submitBankTransferPro
 router.get("/bank-transfer/pending", authenticate, getPendingBankTransfers);
 router.post("/bank-transfer/:orderId/approve", authenticate, approveBankTransfer);
 router.post("/bank-transfer/:orderId/reject", authenticate, rejectBankTransfer);
+router.post("/webhook", paystackWebhook);
 export default router;

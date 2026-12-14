@@ -112,7 +112,6 @@ export default function ClientPage() {
   };
 
   const money = (amount: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 0 }).format(Number(amount || 0));
-
   const receiptUrl = useMemo(() => selectedOrder?.paymentReceiptUrl || selectedOrder?.bankTransferProof, [selectedOrder]);
 
   if (user?.role !== "admin") return null;
@@ -215,7 +214,7 @@ export default function ClientPage() {
                     <h3 className="font-semibold text-primary-text">Items</h3>
                     {selectedOrder.items?.map((item: any, idx: number) => (
                       <div key={idx} className="flex justify-between gap-3 border-b last:border-0 pb-2 last:pb-0">
-                        <div><p className="font-medium">{item.name}</p><p className="text-muted-text">Qty {item.quantity} × {money(item.unitPrice)}</p></div>
+                        <div><p className="font-medium">{item.name}</p>{item.variantLabel && <p className="text-xs text-muted-text">{item.variantLabel}</p>}<p className="text-muted-text">Qty {item.quantity} � {money(item.unitPrice)}</p></div>
                         <div className="font-medium">{money(item.totalPrice)}</div>
                       </div>
                     ))}

@@ -55,6 +55,11 @@ export default function ClientPage() {
                 <span className="text-sm text-zinc-500">{new Date(o.createdAt).toLocaleDateString()}</span>
               </div>
               <p className="text-brand font-bold mt-1">?{Number(o.total).toLocaleString()}</p>
+              <div className="mt-2 text-sm text-zinc-600 space-y-1">
+                {(o.items || []).slice(0, 3).map((it: any, idx: number) => (
+                  <p key={idx}>{it.name}{it.variantLabel ? ` (${it.variantLabel})` : ""} � {it.quantity}</p>
+                ))}
+              </div>
               {o.paymentMethod === "bank_transfer" && !["paid"].includes(o.paymentStatus) && !o.paymentReceiptUrl && !o.bankTransferProof && (
                 <button onClick={() => setProof({ orderId: o._id, paidBy: user?.name || "", bankName: "" })} className="mt-2 px-4 py-2 bg-brand text-white rounded text-sm">Upload Payment Receipt</button>
               )}
