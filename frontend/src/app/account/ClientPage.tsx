@@ -54,16 +54,16 @@ export default function ClientPage() {
                 </div>
                 <span className="text-sm text-zinc-500">{new Date(o.createdAt).toLocaleDateString()}</span>
               </div>
-              <p className="text-brand font-bold mt-1">?{Number(o.total).toLocaleString()}</p>
+              <p className="text-brand font-bold mt-1">₦{Number(o.total).toLocaleString()}</p>
               <div className="mt-2 text-sm text-zinc-600 space-y-1">
                 {(o.items || []).slice(0, 3).map((it: any, idx: number) => (
-                  <p key={idx}>{it.name}{it.variantLabel ? ` (${it.variantLabel})` : ""} � {it.quantity}</p>
+                  <p key={idx}>{it.name}{it.variantLabel ? ` (${it.variantLabel})` : ""} × {it.quantity}</p>
                 ))}
               </div>
-              {o.paymentMethod === "bank_transfer" && !["paid"].includes(o.paymentStatus) && !o.paymentReceiptUrl && !o.bankTransferProof && (
-                <button onClick={() => setProof({ orderId: o._id, paidBy: user?.name || "", bankName: "" })} className="mt-2 px-4 py-2 bg-brand text-white rounded text-sm">Upload Payment Receipt</button>
+              {o.paymentMethod === "bank_transfer" && !["paid", "awaiting_verification"].includes(o.paymentStatus) && (
+                <button onClick={() => setProof({ orderId: o._id, paidBy: user?.name || "", bankName: "" })} className="mt-2 px-4 py-2 bg-brand text-white rounded text-sm">{o.paymentReceiptUrl || o.bankTransferProof ? "Re-upload Payment Receipt" : "Upload Payment Receipt"}</button>
               )}
-              {o.paymentMethod === "bank_transfer" && ["awaiting_verification", "pending"].includes(o.paymentStatus) && (o.paymentReceiptUrl || o.bankTransferProof) && (
+              {o.paymentMethod === "bank_transfer" && o.paymentStatus === "awaiting_verification" && (o.paymentReceiptUrl || o.bankTransferProof) && (
                 <p className="text-sm text-amber-600 mt-2">Receipt submitted. Awaiting verification.</p>
               )}
             </div>

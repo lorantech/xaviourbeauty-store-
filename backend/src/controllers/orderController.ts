@@ -55,27 +55,43 @@ function normalizeSelectedOptions(input: any, product: any) {
   return { selectedOptions: selected, variantLabel: selected.map((s) => `${s.name}: ${s.value}`).join(", ") };
 }
 
+function productSnapshot(product: any, qty: number, selectedOptions: any[], variantLabel: string) {
+  const unitPrice = Number(product.price);
+  const originalUnitPrice = product.originalPrice !== undefined && product.originalPrice !== null ? Number(product.originalPrice) : undefined;
+  const discountAmount = originalUnitPrice && originalUnitPrice > unitPrice ? (originalUnitPrice - unitPrice) * qty : 0;
+  const specs = Array.isArray(product.specifications) ? product.specifications.filter((s: any) => s?.key || s?.value).map((s: any) => ({ key: String(s.key || ""), value: String(s.value || "") })) : [];
+  const categoryName = typeof product.category === "object" && product.category?.name ? String(product.category.name) : "";
+  return {
+    product: product._id,
+    name: product.name,
+    slug: product.slug || "",
+    image: product.images?.[0] || "",
+    images: Array.isArray(product.images) ? product.images.filter(Boolean) : [],
+    description: String(product.description || ""),
+    categoryName,
+    specifications: specs,
+    quantity: qty,
+    unitPrice,
+    originalUnitPrice,
+    discountAmount,
+    totalPrice: unitPrice * qty,
+    selectedOptions,
+    variantLabel,
+  };
+}
+
 async function computeOrderItems(cart: any) {
   let subtotal = 0;
   const orderItems: any[] = [];
   for (const item of cart.items as any[]) {
-    const product = await Product.findById(item.product._id || item.product);
+    const product = await Product.findById(item.product._id || item.product).populate("category", "name");
     if (!product || product.status !== "published" || (product as any).isDeleted) throw new AppError("Product unavailable", 400);
     if (product.stockQuantity < item.quantity) throw new AppError(`Insufficient stock for ${product.name}`, 400);
     const { selectedOptions, variantLabel } = normalizeSelectedOptions(item.selectedOptions, product);
-    const unitPrice = Number(product.price);
     const qty = Math.max(1, Number(item.quantity || 1));
-    orderItems.push({
-      product: product._id,
-      name: product.name,
-      image: product.images?.[0],
-      quantity: qty,
-      unitPrice,
-      totalPrice: unitPrice * qty,
-      selectedOptions,
-      variantLabel,
-    });
-    subtotal += unitPrice * qty;
+    const snap = productSnapshot(product, qty, selectedOptions, variantLabel);
+    orderItems.push(snap);
+    subtotal += snap.totalPrice;
   }
   return { orderItems, subtotal };
 }
@@ -124,22 +140,13 @@ async function computeDirectOrderItems(inputItems: any[]) {
     const productId = String(raw?.productId || raw?.product || "").trim();
     const qty = Math.max(1, Number(raw?.quantity || 1));
     if (!productId) throw new AppError("Product is required", 400);
-    const product = await Product.findById(productId);
+    const product = await Product.findById(productId).populate("category", "name");
     if (!product || product.status !== "published" || (product as any).isDeleted) throw new AppError("Product unavailable", 400);
     if (product.stockQuantity < qty) throw new AppError(`Insufficient stock for ${product.name}`, 400);
     const { selectedOptions, variantLabel } = normalizeSelectedOptions(raw?.selectedOptions, product);
-    const unitPrice = Number(product.price);
-    orderItems.push({
-      product: product._id,
-      name: product.name,
-      image: product.images?.[0],
-      quantity: qty,
-      unitPrice,
-      totalPrice: unitPrice * qty,
-      selectedOptions,
-      variantLabel,
-    });
-    subtotal += unitPrice * qty;
+    const snap = productSnapshot(product, qty, selectedOptions, variantLabel);
+    orderItems.push(snap);
+    subtotal += snap.totalPrice;
   }
   return { orderItems, subtotal };
 }

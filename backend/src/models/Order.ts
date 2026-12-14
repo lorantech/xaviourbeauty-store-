@@ -3,9 +3,16 @@ import { Schema, model, Document, Types } from "mongoose";
 export interface IOrderItem {
   product: Types.ObjectId;
   name: string;
+  slug?: string;
   image?: string;
+  images?: string[];
+  description?: string;
+  categoryName?: string;
+  specifications?: { key: string; value: string }[];
   quantity: number;
   unitPrice: number;
+  originalUnitPrice?: number;
+  discountAmount?: number;
   totalPrice: number;
   selectedOptions?: { name: string; value: string }[];
   variantLabel?: string;
@@ -53,6 +60,7 @@ export interface IOrder extends Document {
     paidAt?: Date;
     note?: string;
   };
+  declaredAmount?: number;
   paymentReceiptUrl?: string;
   paymentReceiptUploadedAt?: Date;
   paymentVerifiedAt?: Date;
@@ -77,9 +85,16 @@ const orderSchema = new Schema<IOrder>(
       {
         product: { type: Schema.Types.ObjectId, ref: "Product" },
         name: String,
+        slug: String,
         image: String,
+        images: [String],
+        description: String,
+        categoryName: String,
+        specifications: [{ key: String, value: String }],
         quantity: Number,
         unitPrice: Number,
+        originalUnitPrice: Number,
+        discountAmount: Number,
         totalPrice: Number,
         selectedOptions: [{ name: String, value: String }],
         variantLabel: String,
@@ -114,6 +129,7 @@ const orderSchema = new Schema<IOrder>(
       paidAt: Date,
       note: String,
     },
+    declaredAmount: Number,
     paymentReceiptUrl: String,
     paymentReceiptUploadedAt: Date,
     paymentVerifiedAt: Date,

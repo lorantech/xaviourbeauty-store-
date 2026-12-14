@@ -157,7 +157,7 @@ export const verifyPayment = async (req: Request, res: Response) => {
 };
 
 export const submitBankTransferProof = async (req: any, res: Response) => {
-  const { orderId, proofUrl, paidBy, bankName, note } = req.body;
+  const { orderId, proofUrl, paidBy, bankName, note, declaredAmount } = req.body;
   const order = await Order.findById(orderId);
   if (!order) throw new AppError("Order not found", 404);
   await ensureCanAccessOrder(req, order);
@@ -180,6 +180,9 @@ export const submitBankTransferProof = async (req: any, res: Response) => {
     paidAt: new Date(),
     note: note || "",
   };
+  if (declaredAmount !== undefined && declaredAmount !== null && declaredAmount !== "") {
+    (order as any).declaredAmount = Number(declaredAmount) || 0;
+  }
   await order.save();
 
   const payment = await Payment.findOne({ order: order._id });
@@ -282,6 +285,29 @@ export const rejectBankTransfer = async (req: any, res: Response) => {
   }
   await notifyAdmin("payment_rejected", "Payment rejected", `Payment rejected for ${order.orderNumber}: ${reason}`, { orderId: order._id.toString(), orderNumber: order.orderNumber, reason });
   res.json({ message: "Payment rejected", order });
+};
+
+export const requestNewReceipt = async (req: any, res: Response) => {
+  if (req.user.role !== "admin") throw new AppError("Forbidden", 403);
+  const { orderId } = req.params;
+  const reason = String(req.body?.reason || "Please upload a clearer payment receipt.").trim();
+  const order = await Order.findById(orderId);
+  if (!order) throw new AppError("Order not found", 404);
+  if (order.paymentMethod !== "bank_transfer") throw new AppError("Not a bank transfer order", 400);
+  if (order.paymentStatus === "paid") throw new AppError("Already paid", 400);
+  order.paymentStatus = "pending";
+  order.paymentRejectedReason = reason;
+  await order.save();
+  const payment = await Payment.findOne({ order: order._id });
+  if (payment) {
+    payment.status = "pending";
+    payment.rejectionReason = reason;
+    payment.reviewedBy = req.user._id;
+    payment.reviewedAt = new Date();
+    await payment.save();
+  }
+  await notifyAdmin("payment_action", "New receipt requested", `New receipt requested for ${order.orderNumber}: ${reason}`, { orderId: order._id.toString(), orderNumber: order.orderNumber, reason });
+  res.json({ message: "Customer can now upload a new receipt", order });
 };
 
 export const paystackWebhook = async (req: Request, res: Response) => {

@@ -103,7 +103,7 @@ export default function ClientPage() {
                     <p className="text-sm text-zinc-500">{o.delivery?.phone}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-brand">?{Number(o.total).toLocaleString()}</p>
+                    <p className="font-bold text-brand">₦{Number(o.total).toLocaleString()}</p>
                     <p className="text-xs text-zinc-500">{new Date(o.createdAt).toLocaleString()}</p>
                   </div>
                 </div>

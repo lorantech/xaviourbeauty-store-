@@ -46,6 +46,9 @@ export default function ClientPage() {
   const [order, setOrder] = useState<any>(null);
   const [orderToken, setOrderToken] = useState<string | null>(null);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [declaredAmount, setDeclaredAmount] = useState("");
+  const [payerName, setPayerName] = useState("");
+  const [payerBank, setPayerBank] = useState("");
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [receiptSubmitted, setReceiptSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -212,8 +215,10 @@ export default function ClientPage() {
       await api.post("/payments/bank-transfer/submit", {
         orderId: order._id,
         proofUrl: up.data.url,
-        paidBy: form.fullName,
-        bankName: bankDetails?.bankName,
+        paidBy: payerName.trim() || form.fullName,
+        bankName: payerBank.trim() || bankDetails?.bankName,
+        declaredAmount: declaredAmount ? Number(declaredAmount) : undefined,
+        note: payerBank.trim() ? `Bank used: ${payerBank.trim()}` : undefined,
         orderAccessToken: orderToken,
       });
       setReceiptSubmitted(true);
@@ -340,6 +345,11 @@ export default function ClientPage() {
                 </div>
                 <div className="bg-white border rounded p-4 space-y-3">
                   <label className="block text-sm font-medium">Upload payment receipt <span className="text-red-500">*</span></label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="text-sm"><span className="block mb-1 text-zinc-600">Name used for transfer</span><input value={payerName} onChange={(e) => setPayerName(e.target.value)} placeholder={form.fullName || "Payer name"} className="w-full px-3 py-2 border border-border rounded" /></label>
+                    <label className="text-sm"><span className="block mb-1 text-zinc-600">Bank you paid from</span><input value={payerBank} onChange={(e) => setPayerBank(e.target.value)} placeholder="e.g. GTBank" className="w-full px-3 py-2 border border-border rounded" /></label>
+                    <label className="text-sm sm:col-span-2"><span className="block mb-1 text-zinc-600">Amount transferred (NGN)</span><input type="number" min="0" value={declaredAmount} onChange={(e) => setDeclaredAmount(e.target.value)} placeholder={String(order?.total || total || "")} className="w-full px-3 py-2 border border-border rounded" /></label>
+                  </div>
                   <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setReceiptFile(e.target.files?.[0] || null)} className="w-full text-sm" />
                   <p className="text-xs text-zinc-500">Accepted: JPG, PNG, WEBP, PDF. Max 10MB.</p>
                   {error && <p className="text-red-500 text-sm">{error}</p>}
@@ -371,7 +381,7 @@ export default function ClientPage() {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium leading-snug">{item.name}</p>
                       {item.variantLabel && <p className="text-xs text-zinc-500 mt-0.5">{item.variantLabel}</p>}
-                      <p className="text-xs text-zinc-500 mt-1">Qty: {item.quantity} � {formatNaira(item.unitPrice)}</p>
+                      <p className="text-xs text-zinc-500 mt-1">Qty: {item.quantity} × {formatNaira(item.unitPrice)}</p>
                     </div>
                     <div className="text-sm font-medium">{formatNaira(item.unitPrice * item.quantity)}</div>
                   </div>
