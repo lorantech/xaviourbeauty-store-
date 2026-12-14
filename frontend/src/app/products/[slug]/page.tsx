@@ -4,7 +4,9 @@ import { Suspense } from "react";
 import ProductDetailClient from "./ProductDetailClient";
 import { SITE_NAME, SITE_OG_IMAGE, SITE_URL } from "@/lib/seo";
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://xaviourbeauty-store.vercel.app/api").replace(/\/+$/, "");
+const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL || "https://xaviourbeauty-store.vercel.app";
+const normalizedApiUrl = configuredApiUrl.replace(/\/+$/, "");
+const API_BASE = /\/api$/i.test(normalizedApiUrl) ? normalizedApiUrl : `${normalizedApiUrl}/api`;
 
 type ProductSeo = { name?: string; description?: string; slug?: string; images?: string[]; price?: number; updatedAt?: string };
 

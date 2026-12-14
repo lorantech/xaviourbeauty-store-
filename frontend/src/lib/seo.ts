@@ -1,4 +1,4 @@
-export const SITE_URL = "https://xaviourbeautystore.com.ng";
+export const SITE_URL = "https://www.xaviourbeautystore.com.ng";
 export const SITE_NAME = "Xaviour Beauty Store";
 export const SITE_DESCRIPTION =
   "Shop professional beauty, skincare, spa, and salon equipment in Nigeria. Discover quality machines, furniture, and accessories for beauty professionals.";
